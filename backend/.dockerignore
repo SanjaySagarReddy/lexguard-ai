@@ -1,0 +1,22 @@
+# Ignore local env file — secrets are passed via Cloud Run env vars
+.env
+.env.*
+
+# Ignore Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# Ignore local uploads (Cloud Run is stateless)
+uploads/
+
+# Ignore virtual environments
+venv/
+.venv/
+env/
+
+# Ignore IDE files
+.vscode/
+.idea/

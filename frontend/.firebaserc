@@ -1,0 +1,6 @@
+# .firebaserc — links this directory to your Firebase project
+{
+  "projects": {
+    "default": "lexguard-ai"
+  }
+}

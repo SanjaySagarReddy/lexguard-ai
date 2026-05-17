@@ -1,7 +1,6 @@
 """AI-powered clause extraction from legal documents."""
 
 import google.generativeai as genai
-from groq import Groq
 import json
 import os
 import re
@@ -70,92 +69,10 @@ Respond ONLY with valid JSON. No preamble, no markdown code fences, no explanati
 
 def extract_clauses(document_text: str) -> dict:
     """
-    Use AI to analyze a legal document and extract all clauses.
-    Automatically uses Groq if GROQ_API_KEY is present, otherwise falls back to Gemini.
+    Use Gemini AI to analyze a legal document and extract all clauses.
     """
-    groq_api_key = os.getenv("GROQ_API_KEY")
-    if groq_api_key and groq_api_key.startswith("gsk_"):
-        print("Using Groq API for analysis...")
-        return _extract_clauses_groq(document_text, groq_api_key)
-    else:
-        print("Using Gemini API for analysis...")
-        return _extract_clauses_gemini(document_text)
-
-
-# ── Groq Implementation ────────────────────────────────────────────────────────
-
-
-def _extract_clauses_groq(document_text: str, api_key: str) -> dict:
-    client = Groq(api_key=api_key)
-
-    # Groq Llama 3 context window is typically smaller than Gemini 1.5 Pro
-    if len(document_text) > 20000:
-        return _extract_chunked_groq(client, document_text)
-
-    prompt = EXTRACTION_PROMPT.format(document_text=document_text)
-    
-    response = client.chat.completions.create(
-        model="llama-3.3-70b-versatile",
-        messages=[
-            {"role": "system", "content": SYSTEM_PROMPT},
-            {"role": "user", "content": prompt}
-        ],
-        temperature=0.0,
-        seed=42,
-        response_format={"type": "json_object"},
-    )
-
-    return _parse_response(response.choices[0].message.content)
-
-
-def _extract_chunked_groq(client: Groq, text: str) -> dict:
-    """Split long docs into chunks, analyze each, merge results."""
-    chunk_size = 20000
-    chunks = [text[i : i + chunk_size] for i in range(0, len(text), chunk_size)]
-    all_clauses = []
-
-    for i, chunk in enumerate(chunks):
-        prompt = (
-            f"[Part {i + 1} of {len(chunks)}]\n\n"
-            + EXTRACTION_PROMPT.format(document_text=chunk)
-        )
-        response = client.chat.completions.create(
-            model="llama-3.3-70b-versatile",
-            messages=[
-                {"role": "system", "content": SYSTEM_PROMPT},
-                {"role": "user", "content": prompt}
-            ],
-            temperature=0.0,
-            seed=42,
-            response_format={"type": "json_object"},
-        )
-        result = _parse_response(response.choices[0].message.content)
-        all_clauses.extend(result.get("clauses", []))
-
-    # Final synthesis pass
-    synthesis_prompt = f"""
-    Given these {len(all_clauses)} extracted clauses from a legal document,
-    provide the document-level summary as a JSON object with keys:
-    "document_type", "overall_risk_score", "overall_risk_level", 
-    "executive_summary", "top_3_concerns", "signing_recommendation", "signing_reasoning".
-    
-    Clauses sample: {json.dumps(all_clauses[:10])}
-    
-    Respond ONLY with valid JSON.
-    """
-    summary_response = client.chat.completions.create(
-        model="llama-3.3-70b-versatile",
-        messages=[
-            {"role": "system", "content": "You are a legal AI summarizer. Respond ONLY with valid JSON."},
-            {"role": "user", "content": synthesis_prompt}
-        ],
-        temperature=0.0,
-        seed=42,
-        response_format={"type": "json_object"},
-    )
-    summary = _parse_response(summary_response.choices[0].message.content)
-
-    return {"clauses": all_clauses, "summary": summary}
+    print("Using Gemini API for analysis...")
+    return _extract_clauses_gemini(document_text)
 
 
 # ── Gemini Implementation ──────────────────────────────────────────────────────
